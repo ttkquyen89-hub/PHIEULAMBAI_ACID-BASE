@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu Học Tập Hóa Học - Giấy Thi</title>
+    
+    <!-- Nhúng Tailwind CSS để style giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Nhúng font chữ Caveat (font viết tay cho phần chấm điểm) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Tùy chỉnh font chữ toàn cục và font viết tay */
+        body {
+            font-family: "Times New Roman", Times, serif;
+        }
+        .handwritten {
+            font-family: 'Caveat', cursive;
+        }
+        /* Ẩn mũi tên tăng/giảm của input type="number" */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-gray-200 py-8 px-2 sm:px-4 pb-28 selection:bg-blue-200">
+
+    <!-- Container chính để render ứng dụng -->
+    <div id="app"></div>
+
+    <script>
+        // --- KHO DỮ LIỆU CÂU HỎI ---
+        const BANK_PART_1 = [
+            { id: 1, question: "Acid là chất làm quỳ tím chuyển sang màu", options: ["xanh", "đỏ", "tím", "hồng"], correctText: "đỏ" },
+            { id: 2, question: "Base là chất làm quỳ tím chuyển sang màu", options: ["xanh", "đỏ", "tím", "hồng"], correctText: "xanh" },
+            { id: 3, question: "Dung dịch nào sau đây là acid?", options: ["NaOH", "HCl", "Ca(OH)₂", "KOH"], correctText: "HCl" },
+            { id: 4, question: "Dung dịch nào sau đây là base?", options: ["H₂SO₄", "HNO₃", "KOH", "HCl"], correctText: "KOH" },
+            { id: 5, question: "Acid tan trong nước phân li ra ion", options: ["H+", "OH-", "Kim loại", "Ion âm"], correctText: "H+" },
+            { id: 6, question: "Công thức chung của base là", options: ["HxA", "M(OH)n", "MO", "MxOy"], correctText: "M(OH)n" },
+            { id: 7, question: "Phản ứng giữa acid và base tạo ra", options: ["muối và nước", "khí và nước", "muối và khí", "kim loại và nước"], correctText: "muối và nước" },
+            { id: 8, question: "Dung dịch nào sau đây làm quỳ tím không đổi màu?", options: ["HCl", "NaOH", "NaCl", "H₂SO₄"], correctText: "NaCl" },
+            { id: 9, question: "Base nào sau đây không tan trong nước?", options: ["NaOH", "KOH", "Ca(OH)₂", "Fe(OH)₃"], correctText: "Fe(OH)₃" },
+            { id: 10, question: "Base nào sau đây tan trong nước?", options: ["NaOH", "Cu(OH)₂", "Mg(OH)₂", "Fe(OH)₃"], correctText: "NaOH" },
+        ];
+
+        const BANK_PART_2 = [
+            { id: 1, question: "Acid làm quỳ tím hóa xanh.", isTrue: false },
+            { id: 2, question: "Base tan trong nước gọi là kiềm.", isTrue: true },
+            { id: 3, question: "HCl là một acid.", isTrue: true },
+            { id: 4, question: "NaOH là một base.", isTrue: true },
+            { id: 5, question: "Phản ứng acid + base luôn tạo muối và nước.", isTrue: true },
+            { id: 6, question: "Tất cả base đều tan trong nước.", isTrue: false },
+            { id: 7, question: "Zn(OH)₂ không tan trong nước.", isTrue: true },
+            { id: 8, question: "H₂SO₄ là base.", isTrue: false },
+            { id: 9, question: "Ca(OH)₂ là base ít tan.", isTrue: true },
+            { id: 10, question: "Acid có chứa nguyên tử hydrogen (H).", isTrue: true },
+        ];
+
+        const BANK_PART_3 = [
+            { id: 1, question: "Có bao nhiêu chất là acid trong các chất sau: HCl, NaOH, H₂SO₄, KOH, HNO₃?", answer: 3 },
+            { id: 2, question: "Có bao nhiêu chất là base trong các chất sau: NaOH, KOH, Ca(OH)₂, HCl, H₂SO₄?", answer: 3 },
+            { id: 3, question: "Có bao nhiêu base tan trong nước trong các chất sau: NaOH, KOH, Ca(OH)₂, Fe(OH)₃?", answer: 3 },
+            { id: 4, question: "Có bao nhiêu chất không làm đổi màu quỳ tím: NaCl, HCl, NaOH, KNO₃?", answer: 2 },
+            { id: 5, question: "Có bao nhiêu acid mạnh trong các chất sau: HCl, H₂SO₄, HNO₃, H₂CO₃?", answer: 3 },
+        ];
+
+        // --- HÀM TIỆN ÍCH ---
+        const shuffleArray = (array) => {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        };
+
+        const getRandomItems = (array, count) => {
+            return shuffleArray(array).slice(0, count);
+        };
+
+        // --- TRẠNG THÁI ỨNG DỤNG (STATE) ---
+        let paper = { part1: [], part2: [], part3: [] };
+        let answers = { part1: {}, part2: {}, part3: {} };
+        let isSubmitted = false;
+        let score = 0;
+
+        // --- CÁC HÀM XỬ LÝ ---
+        
+        // Tạo đề thi mới
+        window.generatePaper = function() {
+            const p1Raw = getRandomItems(BANK_PART_1, 5);
+            const p1 = p1Raw.map(q => {
+                const optionsWithMeta = q.options.map(opt => ({
+                    text: opt,
+                    isCorrect: opt === q.correctText
+                }));
+                return { ...q, options: shuffleArray(optionsWithMeta) };
+            });
+
+            const p2 = getRandomItems(BANK_PART_2, 5);
+            const p3 = getRandomItems(BANK_PART_3, 2);
+
+            paper = { part1: p1, part2: p2, part3: p3 };
+            answers = { part1: {}, part2: {}, part3: {} };
+            isSubmitted = false;
+            score = 0;
+            
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // Ghi nhận đáp án người dùng chọn
+        window.handleAnswer = function(part, qId, value) {
+            if (isSubmitted) return;
+            
+            // Chuyển đổi string 'true'/'false' thành boolean cho phần 2
+            if (part === 'part2') {
+                value = (value === 'true');
+            }
+            
+            answers[part][qId] = value;
+            // Không render lại toàn bộ để tránh giật focus (chỉ lưu state)
+        };
+
+        // Chấm bài
+        window.submitPaper = function() {
+            let currentScore = 0;
+            const totalQuestions = 5 + 5 + 2; 
+            const pointsPerQuestion = 10 / totalQuestions; 
+
+            // Chấm Phần 1
+            paper.part1.forEach(q => {
+                if (answers.part1[q.id] === q.correctText) currentScore += pointsPerQuestion;
+            });
+
+            // Chấm Phần 2
+            paper.part2.forEach(q => {
+                if (answers.part2[q.id] === q.isTrue) currentScore += pointsPerQuestion;
+            });
+
+            // Chấm Phần 3
+            paper.part3.forEach(q => {
+                if (parseInt(answers.part3[q.id]) === q.answer) currentScore += pointsPerQuestion;
+            });
+
+            score = currentScore;
+            isSubmitted = true;
+            
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // --- RENDER GIAO DIỆN ---
+        function renderApp() {
+            const app = document.getElementById('app');
+            const labels = ['A', 'B', 'C', 'D'];
+            
+            // SVGs Icons
+            const iconCheck = `<svg class="text-green-600 ml-1 inline-block align-text-bottom" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+            const iconCheckBig = `<svg class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-green-600 pointer-events-none" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+            const iconCheckShortAns = `<svg class="absolute left-full ml-2 top-0 text-green-600" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+            const iconSend = `<svg class="mr-2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`;
+            const iconRefresh = `<svg class="mr-2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
+
+            let html = `
+            <div class="max-w-4xl mx-auto bg-white shadow-2xl relative px-6 py-10 sm:px-16 sm:py-16 border border-gray-300">
+                
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row justify-between items-start mb-6 border-b-2 border-black pb-6">
+                    <div class="w-full sm:w-1/2 mb-6 sm:mb-0">
+                        <p class="font-bold uppercase text-center sm:text-left text-[15px]">Trường THCS & THPT ........................</p>
+                        <div class="mt-4 space-y-3 text-[16px] leading-loose">
+                            <p>Họ và tên: ..............................................................</p>
+                            <p>Lớp: .........................................................................</p>
+                        </div>
+                    </div>
+                    <div class="w-full sm:w-1/2 text-center">
+                        <p class="font-bold uppercase text-[15px]">Cộng hòa xã hội chủ nghĩa Việt Nam</p>
+                        <p class="font-bold text-[15px] underline underline-offset-4 mb-4">Độc lập - Tự do - Hạnh phúc</p>
+                        <p class="mt-6 font-bold text-xl uppercase tracking-wider">Đề Kiểm Tra 15 Phút</p>
+                        <p class="text-[15px] italic mt-1">Môn: Hóa Học - Chủ đề Acid & Base</p>
+                    </div>
+                </div>
+
+                <!-- Bảng Điểm & Lời Phê -->
+                <div class="flex justify-center mb-8">
+                    <table class="w-full max-w-2xl border-collapse border-2 border-black">
+                        <thead>
+                            <tr>
+                                <th class="border-2 border-black p-2 w-1/3 text-lg font-bold">Điểm</th>
+                                <th class="border-2 border-black p-2 w-2/3 text-lg font-bold">Lời phê của giáo viên</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border-2 border-black h-32 text-center align-middle relative">
+                                    ${isSubmitted ? `<span class="text-6xl font-bold text-red-600 block transform -rotate-6 handwritten">${score.toFixed(1)}</span>` : ''}
+                                </td>
+                                <td class="border-2 border-black p-4 align-top">
+                                    ${isSubmitted ? `<p class="text-red-600 font-medium text-xl handwritten">
+                                        ${score >= 8 ? "Bài làm rất tốt. Đáng khen!" : score >= 5 ? "Cần ôn tập lý thuyết cẩn thận hơn!" : "Học bài chưa kỹ. Cố gắng hơn nhé!"}
+                                    </p>` : ''}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="italic text-gray-700 mb-6 text-base text-center">(Học sinh đọc kỹ đề bài và làm trực tiếp vào tờ giấy thi này)</p>
+
+                <div class="space-y-10 text-[16px] leading-relaxed">
+                    
+                    <!-- PHẦN I -->
+                    <section>
+                        <h2 class="font-bold text-lg mb-4 uppercase">I. Phần Trắc Nghiệm (5 câu)</h2>
+                        <div class="space-y-4">
+                            ${paper.part1.map((q, index) => `
+                                <div class="mb-2">
+                                    <p class="font-bold mb-1">Câu ${index + 1}: <span class="font-normal">${q.question}</span></p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 pl-4 sm:pl-8">
+                                        ${q.options.map((opt, optIndex) => {
+                                            const isSelected = answers.part1[q.id] === opt.text;
+                                            const isCorrectOpt = opt.isCorrect;
+                                            return `
+                                                <label class="flex items-start cursor-pointer group ${isSubmitted && isCorrectOpt ? 'text-red-600 font-bold' : ''}">
+                                                    <input type="radio" name="p1-${q.id}" value="${opt.text}" onchange="handleAnswer('part1', ${q.id}, this.value)" ${isSelected ? 'checked' : ''} ${isSubmitted ? 'disabled' : ''} class="mt-1.5 mr-2 accent-black w-4 h-4 cursor-pointer">
+                                                    <span class="flex-1 ${isSubmitted && isSelected && !isCorrectOpt ? 'line-through text-red-600' : ''} ${isSubmitted && isCorrectOpt ? 'text-green-700 font-bold' : ''}">
+                                                        ${labels[optIndex]}. ${opt.text}
+                                                        ${isSubmitted && isCorrectOpt ? iconCheck : ''}
+                                                    </span>
+                                                </label>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <!-- PHẦN II -->
+                    <section>
+                        <h2 class="font-bold text-lg mb-4 uppercase">II. Phần Đúng / Sai (5 câu)</h2>
+                        <p class="italic mb-3 text-sm">Đánh dấu (x) vào cột Đ (Đúng) hoặc S (Sai) tương ứng với mỗi phát biểu.</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse border border-black">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="border border-black p-2 w-12 text-center">Câu</th>
+                                        <th class="border border-black p-2 text-left">Nội dung phát biểu</th>
+                                        <th class="border border-black p-2 w-16 text-center">Đ</th>
+                                        <th class="border border-black p-2 w-16 text-center">S</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${paper.part2.map((q, index) => {
+                                        const isCorrectAns = answers.part2[q.id] === q.isTrue;
+                                        return `
+                                            <tr>
+                                                <td class="border border-black p-2 text-center font-bold">${index + 1}</td>
+                                                <td class="border border-black p-2 text-center align-middle hover:bg-gray-50 relative text-left">
+                                                    ${q.question}
+                                                    ${isSubmitted && !isCorrectAns ? `<span class="text-red-600 font-bold ml-2 text-sm italic">&rarr; Sửa lại: ${q.isTrue ? "Đúng" : "Sai"}</span>` : ''}
+                                                </td>
+                                                <td class="border border-black p-2 text-center align-middle hover:bg-gray-50 relative">
+                                                    <input type="radio" name="p2-${q.id}" value="true" onchange="handleAnswer('part2', ${q.id}, 'true')" ${answers.part2[q.id] === true ? 'checked' : ''} ${isSubmitted ? 'disabled' : ''} class="accent-black w-4 h-4 cursor-pointer ${isSubmitted && q.isTrue ? 'invisible' : ''}">
+                                                    ${isSubmitted && q.isTrue ? iconCheckBig : ''}
+                                                </td>
+                                                <td class="border border-black p-2 text-center align-middle hover:bg-gray-50 relative">
+                                                    <input type="radio" name="p2-${q.id}" value="false" onchange="handleAnswer('part2', ${q.id}, 'false')" ${answers.part2[q.id] === false ? 'checked' : ''} ${isSubmitted ? 'disabled' : ''} class="accent-black w-4 h-4 cursor-pointer ${isSubmitted && !q.isTrue ? 'invisible' : ''}">
+                                                    ${isSubmitted && !q.isTrue ? iconCheckBig : ''}
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- PHẦN III -->
+                    <section>
+                        <h2 class="font-bold text-lg mb-4 uppercase">III. Phần Tự Luận Ngắn (2 câu)</h2>
+                        <div class="space-y-6">
+                            ${paper.part3.map((q, index) => {
+                                const userAns = parseInt(answers.part3[q.id]);
+                                const isCorrectAns = userAns === q.answer;
+                                return `
+                                    <div>
+                                        <p class="font-bold mb-2">Câu ${index + 1}: <span class="font-normal">${q.question}</span></p>
+                                        <div class="pl-4 sm:pl-8 flex items-end flex-wrap gap-2">
+                                            <span class="font-bold italic">Trả lời:</span>
+                                            <div class="relative inline-block">
+                                                <input type="number" min="0" max="10" value="${answers.part3[q.id] ?? ''}" oninput="handleAnswer('part3', ${q.id}, this.value)" ${isSubmitted ? 'disabled' : ''} class="border-b-2 border-dotted border-black w-20 text-center outline-none bg-transparent font-bold text-lg pb-1 ${isSubmitted && !isCorrectAns ? 'text-red-600 line-through' : ''}">
+                                                ${isSubmitted && !isCorrectAns ? `
+                                                    <span class="absolute left-full ml-3 top-0 text-red-600 font-bold whitespace-nowrap flex items-center handwritten">
+                                                        &rarr; ${q.answer} ${iconCheck}
+                                                    </span>
+                                                ` : ''}
+                                                ${isSubmitted && isCorrectAns ? iconCheckShortAns : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+
+                    <!-- Chữ ký -->
+                    <div class="mt-16 flex justify-end pr-8 sm:pr-16">
+                        <div class="text-center">
+                            <p class="italic text-sm mb-16">Học sinh không viết vào phần có gạch chéo này.</p>
+                            <p class="font-bold uppercase">Giám thị coi thi</p>
+                            <p class="italic text-sm">(Ký và ghi rõ họ tên)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER ACTIONS -->
+            <div class="fixed bottom-0 left-0 w-full bg-slate-800/90 backdrop-blur-sm border-t border-slate-700 p-4 flex justify-center items-center shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.1)] z-50">
+                ${!isSubmitted ? `
+                    <button onclick="submitPaper()" class="flex items-center px-10 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-full shadow-lg transition-all text-lg tracking-wide border-2 border-blue-400" style="font-family: sans-serif;">
+                        ${iconSend} NỘP BÀI KIỂM TRA
+                    </button>
+                ` : `
+                    <button onclick="generatePaper()" class="flex items-center px-10 py-3 bg-white text-slate-900 hover:bg-gray-100 font-bold rounded-full shadow-lg transition-all text-lg tracking-wide border-2 border-slate-400" style="font-family: sans-serif;">
+                        ${iconRefresh} TẠO ĐỀ THI MỚI
+                    </button>
+                `}
+            </div>
+            `;
+
+            app.innerHTML = html;
+        }
+
+        // Khởi động ứng dụng ngay khi load trang
+        generatePaper();
+    </script>
+</body>
+</html>
